@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>PICZEL · Dein Konto</title>
+<style>
+  :root {
+    --cyan: #8cf2ff;
+    --lila: #7c3aed;
+    --karte: rgba(255,255,255,0.06);
+    --rand: rgba(255,255,255,0.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(180deg, #0a0d1f 0%, #1a0f40 100%);
+    min-height: 100vh; color: #fff;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 18px 14px 80px; }
+  h1 { font-size: 26px; font-weight: 900; letter-spacing: 0.5px; }
+  h1 .stern { color: var(--cyan); text-shadow: 0 0 14px var(--cyan); }
+  .untertitel { color: rgba(255,255,255,0.5); font-size: 13px; margin: 4px 0 18px; }
+  .karte {
+    background: var(--karte); border: 1px solid var(--rand);
+    border-radius: 18px; padding: 16px; margin-bottom: 14px;
+  }
+  label { display: block; font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.55); margin: 10px 0 4px; }
+  input[type=text], input[type=email], input[type=password] {
+    width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--rand);
+    background: rgba(255,255,255,0.08); color: #fff; font-size: 16px; outline: none;
+  }
+  button {
+    border: none; border-radius: 12px; padding: 12px 16px; font-size: 15px; font-weight: 800;
+    cursor: pointer; color: #fff; background: linear-gradient(90deg, var(--lila), #2563eb);
+  }
+  button.leise { background: rgba(255,255,255,0.1); }
+  button:disabled { opacity: 0.45; cursor: default; }
+  .breit { width: 100%; margin-top: 12px; }
+  .fehler { color: #ff8a8a; font-size: 13px; margin-top: 10px; min-height: 17px; }
+  .ok { color: #7ee04a; }
+  .kontostand {
+    font-size: 40px; font-weight: 900; color: var(--cyan);
+    text-shadow: 0 0 16px rgba(140,242,255,0.6); text-align: center;
+  }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tabs button { flex: 1; background: rgba(255,255,255,0.08); font-size: 14px; padding: 10px 4px; }
+  .tabs button.an { background: linear-gradient(90deg, var(--lila), #2563eb); }
+  .zeile { display: flex; align-items: center; gap: 10px; }
+  .zeile .dehn { flex: 1; }
+
+  /* Editor */
+  .leinwand-rahmen {
+    overflow: auto; border-radius: 14px; border: 1px solid var(--rand);
+    max-height: 62vh; background: #0c0c14; touch-action: none;
+  }
+  canvas.pixelig { image-rendering: pixelated; display: block; }
+  .palette { display: grid; grid-template-columns: repeat(11, 1fr); gap: 6px; margin-top: 12px; }
+  .farbe {
+    aspect-ratio: 1; border-radius: 8px; border: 2px solid transparent; cursor: pointer; padding: 0;
+  }
+  .farbe.an { border-color: #fff; box-shadow: 0 0 8px rgba(255,255,255,0.7); }
+  .farbe.radierer { background: repeating-conic-gradient(#666 0% 25%, #333 0% 50%) 0 0/8px 8px; font-size: 11px; }
+  .werkzeuge { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  input[type=range] { flex: 1; accent-color: var(--lila); }
+  .budget { font-size: 13px; color: rgba(255,255,255,0.6); margin-top: 10px; }
+  .budget b { color: var(--cyan); }
+
+  /* Shop & Items */
+  .item-gitter { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .item-karte { background: rgba(255,255,255,0.05); border: 1px solid var(--rand); border-radius: 14px; padding: 12px; text-align: center; }
+  .item-karte canvas { width: 100%; border-radius: 10px; background: #1c1c2a; }
+  .item-karte .name { font-weight: 800; font-size: 14px; margin-top: 8px; }
+  .item-karte .info { font-size: 11px; color: rgba(255,255,255,0.5); margin: 3px 0 8px; }
+  .item-karte button { width: 100%; font-size: 13px; padding: 9px; }
+  .preis { color: var(--cyan); font-weight: 900; }
+  .schalter { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.07); }
+
+  .verlauf-zeile { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.07); font-size: 13px; }
+  .verlauf-zeile .plus { color: var(--cyan); font-weight: 800; min-width: 56px; }
+  .verlauf-zeile .minus { color: #ffb36b; font-weight: 800; min-width: 56px; }
+  .verlauf-zeile .dim { color: rgba(255,255,255,0.4); margin-left: auto; white-space: nowrap; }
+  .versteckt { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><span class="stern">✦</span> PICZEL</h1>
+  <div class="untertitel">Dein Piczel-Konto · sammeln, gestalten, glänzen</div>
+
+  <!-- ===== Anmeldung ===== -->
+  <div id="anmeldung" class="karte">
+    <div id="regFelder" class="versteckt">
+      <label>Dein Name</label>
+      <input type="text" id="regName" placeholder="z. B. PixelPaula" autocomplete="nickname">
+    </div>
+    <label>E-Mail</label>
+    <input type="email" id="email" placeholder="du@beispiel.de" autocomplete="email">
+    <label>Passwort</label>
+    <input type="password" id="passwort" placeholder="mindestens 6 Zeichen" autocomplete="current-password">
+    <button class="breit" id="loginKnopf">Anmelden</button>
+    <button class="breit leise" id="regUmschalter">Neu hier? Konto erstellen (+10 ✦ geschenkt)</button>
+    <div class="fehler" id="anmeldeFehler"></div>
+  </div>
+
+  <!-- ===== App ===== -->
+  <div id="app" class="versteckt">
+    <div class="karte" style="text-align:center">
+      <div class="kontostand" id="stand">✦ …</div>
+      <div class="untertitel" style="margin:4px 0 0">Piczel von <b id="wer">…</b></div>
+    </div>
+
+    <div class="tabs">
+      <button data-tab="avatar" class="an">🎨 Avatar</button>
+      <button data-tab="shop">🛍️ Shop</button>
+      <button data-tab="konto">👤 Konto</button>
+    </div>
+
+    <!-- Avatar-Editor -->
+    <div id="tab-avatar">
+      <div class="karte">
+        <div class="leinwand-rahmen" id="rahmen"><canvas id="leinwand" class="pixelig" width="640" height="640"></canvas></div>
+        <div class="werkzeuge">
+          <span style="font-size:13px">🔍</span>
+          <input type="range" id="zoom" min="1" max="6" step="0.5" value="1.5">
+          <button class="leise" id="gitterKnopf" style="font-size:13px;padding:9px">▦ Gitter</button>
+        </div>
+        <div class="palette" id="palette"></div>
+        <div class="budget">Gemalt: <b id="gemalt">0</b> Pixel · Dein Budget: <b id="budget">0</b> ✦ <span style="opacity:.6">(1 Piczel = 1 Pixel Budget)</span></div>
+        <div id="ebenen"></div>
+        <button class="breit" id="speichern">💾 Avatar speichern</button>
+        <div class="fehler" id="avatarMeldung"></div>
+      </div>
+    </div>
+
+    <!-- Shop -->
+    <div id="tab-shop" class="versteckt">
+      <div class="karte">
+        <div style="font-weight:800;margin-bottom:10px">🛍️ Item-Shop <span style="font-size:12px;color:rgba(255,255,255,.5)">— gekaufte Items legst du im Avatar-Tab an &amp; ab</span></div>
+        <div class="item-gitter" id="shopListe"></div>
+        <div class="fehler" id="shopMeldung"></div>
+      </div>
+    </div>
+
+    <!-- Konto -->
+    <div id="tab-konto" class="versteckt">
+      <div class="karte">
+        <label>Dein Anzeigename</label>
+        <div class="zeile">
+          <input type="text" id="nameFeld" class="dehn">
+          <button id="nameSpeichern">Ändern</button>
+        </div>
+        <div class="fehler" id="kontoMeldung"></div>
+      </div>
+      <div class="karte">
+        <div style="font-weight:800;margin-bottom:6px">✦ Piczel-Verlauf</div>
+        <div id="verlauf"></div>
+      </div>
+      <button class="breit leise" id="abmelden">Abmelden</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SB_URL = "https://llmvrfqodsqxfuosssjl.supabase.co";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxsbXZyZnFvZHNxeGZ1b3Nzc2psIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODExOTI1NDAsImV4cCI6MjA5Njc2ODU0MH0.dD5iZEAwXn5fTv8tlRMiVOWuQRiXUr_t5pvxiqnpZJA";
+const sb = supabase.createClient(SB_URL, SB_KEY);
+
+// 32-Farben-PICZEL-Palette: Zeichen 0-9 und a-v, '-' = leer
+const PALETTE = [
+  "#000000","#3b3b3b","#7a7a7a","#bdbdbd","#ffffff",
+  "#7a1010","#e23a3a","#ff8c1a","#ffd93b","#d4a017",
+  "#1b5e20","#2e9e3f","#7ee04a","#0f7a6e","#35d0c5",
+  "#14275e","#2950c8","#6aa9ff","#5b2a86","#c13ad6",
+  "#ff7bc1","#8a5a2b","#5a3a1e","#d9b380","#ffd9b3",
+  "#e8a87c","#b97a56","#6e1430","#7a7a28","#10204e",
+  "#cfd6e6","#8f6df0"
+];
+const CHARS = "0123456789abcdefghijklmnopqrstuv";
+const N = 64, ZELLE = 10;   // Leinwand intern 640x640
+
+let konto = null, items = [], meineItems = [];
+let raster = new Array(N * N).fill("-");
+let farbe = "4", gitter = true, malt = false, geaendert = false;
+
+const $ = id => document.getElementById(id);
+
+// ---------- Anmeldung ----------
+let registrieren = false;
+$("regUmschalter").onclick = () => {
+  registrieren = !registrieren;
+  $("regFelder").classList.toggle("versteckt", !registrieren);
+  $("loginKnopf").textContent = registrieren ? "Konto erstellen 🎉" : "Anmelden";
+  $("regUmschalter").textContent = registrieren ? "Ich habe schon ein Konto" : "Neu hier? Konto erstellen (+10 ✦ geschenkt)";
+};
+$("loginKnopf").onclick = async () => {
+  const email = $("email").value.trim(), pw = $("passwort").value;
+  $("anmeldeFehler").textContent = "";
+  try {
+    if (registrieren) {
+      const name = $("regName").value.trim() || email.split("@")[0];
+      const { error } = await sb.auth.signUp({ email, password: pw, options: { data: { name } } });
+      if (error) throw error;
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email, password: pw });
+      if (error) throw error;
+    }
+  } catch (e) {
+    $("anmeldeFehler").textContent = uebersetze(e.message);
+  }
+};
+function uebersetze(m) {
+  if (!m) return "Das hat nicht geklappt.";
+  if (m.includes("Invalid login")) return "E-Mail oder Passwort stimmt nicht.";
+  if (m.includes("at least 6")) return "Das Passwort braucht mindestens 6 Zeichen.";
+  if (m.includes("already registered")) return "Diese E-Mail hat schon ein Konto — melde dich an.";
+  if (m.includes("valid email")) return "Bitte gib eine richtige E-Mail-Adresse ein.";
+  return "Das hat nicht geklappt: " + m;
+}
+
+sb.auth.onAuthStateChange((_ev, session) => {
+  if (session) {
+    $("anmeldung").classList.add("versteckt"); $("app").classList.remove("versteckt");
+    // WICHTIG: nicht direkt in dieser Rückmeldung auf Supabase warten
+    // (interne Sperre der Bibliothek) — deshalb kurz entkoppeln.
+    setTimeout(ladeAlles, 0);
+  } else {
+    $("anmeldung").classList.remove("versteckt"); $("app").classList.add("versteckt");
+  }
+});
+$("abmelden").onclick = () => sb.auth.signOut();
+
+// ---------- Laden ----------
+async function ladeAlles() {
+  const { data: k } = await sb.from("konten").select("*").single();
+  konto = k;
+  if (!konto) return;
+  $("stand").textContent = "✦ " + konto.piczel;
+  $("wer").textContent = konto.name;
+  $("nameFeld").value = konto.name;
+  $("budget").textContent = konto.piczel;
+  raster = (konto.avatar && konto.avatar.length === N * N) ? konto.avatar.split("") : new Array(N * N).fill("-");
+  geaendert = false;
+
+  const { data: it } = await sb.from("items").select("*").order("preis");
+  items = it || [];
+  const { data: mi } = await sb.from("konto_items").select("*");
+  meineItems = mi || [];
+
+  baueShop(); baueEbenen(); zeichne(); zaehleGemalt(); ladeVerlauf();
+  setzeZoom();   // Leinwand-Größe erst jetzt setzen — vorher war sie unsichtbar (Breite 0)
+}
+
+async function ladeVerlauf() {
+  const { data } = await sb.from("piczel_verlauf").select("*").order("datum", { ascending: false }).limit(25);
+  $("verlauf").innerHTML = (data || []).map(e => {
+    const d = new Date(e.datum).toLocaleDateString("de-DE", { day: "numeric", month: "short" });
+    const cls = e.piczel >= 0 ? "plus" : "minus";
+    const v = (e.piczel >= 0 ? "+" : "") + e.piczel + " ✦";
+    return `<div class="verlauf-zeile"><span class="${cls}">${v}</span><span>${esc(e.grund)}</span><span class="dim">${d}</span></div>`;
+  }).join("") || '<div style="color:rgba(255,255,255,.5);font-size:13px">Noch keine Buchungen.</div>';
+}
+const esc = s => (s || "").replace(/[<>&]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]));
+
+// ---------- Tabs ----------
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("an", x === b));
+  ["avatar", "shop", "konto"].forEach(t => $("tab-" + t).classList.toggle("versteckt", t !== b.dataset.tab));
+});
+
+// ---------- Palette ----------
+PALETTE.forEach((hex, i) => {
+  const k = document.createElement("button");
+  k.className = "farbe" + (CHARS[i] === farbe ? " an" : "");
+  k.style.background = hex;
+  k.onclick = () => { farbe = CHARS[i]; markiereFarbe(k); };
+  $("palette").appendChild(k);
+});
+const radierer = document.createElement("button");
+radierer.className = "farbe radierer"; radierer.textContent = "✕";
+radierer.onclick = () => { farbe = "-"; markiereFarbe(radierer); };
+$("palette").appendChild(radierer);
+function markiereFarbe(el) {
+  document.querySelectorAll(".farbe").forEach(x => x.classList.remove("an"));
+  el.classList.add("an");
+}
+
+// ---------- Zeichnen ----------
+const ctx = $("leinwand").getContext("2d");
+function zeichne() {
+  ctx.fillStyle = "#11111c";
+  ctx.fillRect(0, 0, N * ZELLE, N * ZELLE);
+  // 1) eigenes Bild
+  maleRaster(raster, 1.0);
+  // 2) angelegte Items als Ebenen darüber
+  meineItems.filter(m => m.angelegt).map(m => items.find(i => i.id === m.item))
+    .filter(Boolean).sort((a, b) => a.ebene - b.ebene)
+    .forEach(i => maleRaster(i.pixels.split(""), 1.0));
+  // 3) Gitter
+  if (gitter) {
+    ctx.strokeStyle = "rgba(255,255,255,0.06)";
+    for (let i = 0; i <= N; i++) {
+      ctx.beginPath(); ctx.moveTo(i * ZELLE, 0); ctx.lineTo(i * ZELLE, N * ZELLE); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i * ZELLE); ctx.lineTo(N * ZELLE, i * ZELLE); ctx.stroke();
+    }
+  }
+}
+function maleRaster(zellen, alpha) {
+  ctx.globalAlpha = alpha;
+  for (let i = 0; i < N * N; i++) {
+    const c = zellen[i];
+    if (c !== "-") {
+      ctx.fillStyle = PALETTE[CHARS.indexOf(c)] || "#fff";
+      ctx.fillRect((i % N) * ZELLE, Math.floor(i / N) * ZELLE, ZELLE, ZELLE);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function setzeZoom() {
+  const z = parseFloat($("zoom").value);
+  const breite = Math.min($("rahmen").clientWidth, 520) || 320;
+  $("leinwand").style.width = (breite * z) + "px";
+  $("leinwand").style.height = (breite * z) + "px";
+}
+$("zoom").oninput = setzeZoom;
+$("gitterKnopf").onclick = () => { gitter = !gitter; zeichne(); };
+
+function zelleAus(ev) {
+  const r = $("leinwand").getBoundingClientRect();
+  const x = Math.floor((ev.clientX - r.left) / r.width * N);
+  const y = Math.floor((ev.clientY - r.top) / r.height * N);
+  if (x < 0 || y < 0 || x >= N || y >= N) return -1;
+  return y * N + x;
+}
+function male(ev) {
+  const i = zelleAus(ev);
+  if (i < 0) return;
+  if (raster[i] === farbe) return;
+  // Budget-Bremse: nicht mehr Pixel malen, als man Piczel hat
+  if (farbe !== "-" && raster[i] === "-" && anzahlGemalt() >= konto.piczel) {
+    $("avatarMeldung").textContent = "Budget voll! Sammle mehr ✦ Piczel oder radiere etwas weg.";
+    return;
+  }
+  raster[i] = farbe; geaendert = true;
+  $("avatarMeldung").textContent = "";
+  zeichne(); zaehleGemalt();
+}
+const anzahlGemalt = () => raster.reduce((s, c) => s + (c !== "-" ? 1 : 0), 0);
+function zaehleGemalt() { $("gemalt").textContent = anzahlGemalt(); }
+
+const lw = $("leinwand");
+lw.addEventListener("pointerdown", ev => { malt = true; try { lw.setPointerCapture(ev.pointerId); } catch (_) {} male(ev); });
+lw.addEventListener("pointermove", ev => { if (malt) male(ev); });
+lw.addEventListener("pointerup", () => malt = false);
+lw.addEventListener("pointercancel", () => malt = false);
+
+$("speichern").onclick = async () => {
+  $("speichern").disabled = true;
+  const { error } = await sb.from("konten").update({ avatar: raster.join("") }).eq("id", konto.id);
+  $("avatarMeldung").textContent = error ? "Speichern klappte nicht: " + error.message : "Gespeichert! ✔︎";
+  $("avatarMeldung").classList.toggle("ok", !error);
+  if (!error) geaendert = false;
+  $("speichern").disabled = false;
+};
+
+// ---------- Ebenen (gekaufte Items an/ab) ----------
+function baueEbenen() {
+  const meine = meineItems.map(m => ({ m, i: items.find(x => x.id === m.item) })).filter(x => x.i);
+  $("ebenen").innerHTML = meine.length
+    ? '<div style="font-weight:800;font-size:13px;margin-top:14px">🧢 Deine Items</div>'
+    : "";
+  meine.forEach(({ m, i }) => {
+    const z = document.createElement("div");
+    z.className = "schalter";
+    z.innerHTML = `<span style="font-size:14px">${esc(i.name)}</span>`;
+    const k = document.createElement("button");
+    k.className = m.angelegt ? "" : "leise";
+    k.style.fontSize = "12px"; k.style.padding = "7px 12px";
+    k.textContent = m.angelegt ? "Angelegt ✓" : "Anlegen";
+    k.onclick = async () => {
+      m.angelegt = !m.angelegt;
+      await sb.from("konto_items").update({ angelegt: m.angelegt }).eq("konto", konto.id).eq("item", m.item);
+      baueEbenen(); zeichne();
+    };
+    z.appendChild(k);
+    $("ebenen").appendChild(z);
+  });
+}
+
+// ---------- Shop ----------
+function baueShop() {
+  $("shopListe").innerHTML = "";
+  items.forEach(i => {
+    const hat = meineItems.some(m => m.item === i.id);
+    const k = document.createElement("div");
+    k.className = "item-karte";
+    const c = document.createElement("canvas");
+    c.width = N * 4; c.height = N * 4; c.className = "pixelig";
+    const cx = c.getContext("2d");
+    cx.fillStyle = "#1c1c2a"; cx.fillRect(0, 0, c.width, c.height);
+    i.pixels.split("").forEach((ch, idx) => {
+      if (ch !== "-") {
+        cx.fillStyle = PALETTE[CHARS.indexOf(ch)] || "#fff";
+        cx.fillRect((idx % N) * 4, Math.floor(idx / N) * 4, 4, 4);
+      }
+    });
+    k.appendChild(c);
+    k.insertAdjacentHTML("beforeend",
+      `<div class="name">${esc(i.name)}</div><div class="info">${esc(i.beschreibung)}</div>`);
+    const knopf = document.createElement("button");
+    knopf.innerHTML = hat ? "Gekauft ✓" : `Kaufen · <span class="preis">✦ ${i.preis}</span>`;
+    knopf.disabled = hat;
+    knopf.onclick = async () => {
+      knopf.disabled = true;
+      const { error } = await sb.rpc("item_kaufen", { item_id: i.id });
+      if (error) {
+        $("shopMeldung").textContent = error.message.includes("Nicht genug")
+          ? "Nicht genug ✦ Piczel — sammle weiter!" : "Kauf klappte nicht: " + error.message;
+        knopf.disabled = false;
+      } else {
+        $("shopMeldung").textContent = "";
+        await ladeAlles();
+      }
+    };
+    k.appendChild(knopf);
+    $("shopListe").appendChild(k);
+  });
+}
+
+// ---------- Konto ----------
+$("nameSpeichern").onclick = async () => {
+  const name = $("nameFeld").value.trim();
+  if (!name) return;
+  const { error } = await sb.from("konten").update({ name }).eq("id", konto.id);
+  $("kontoMeldung").textContent = error ? "Klappte nicht: " + error.message : "Name geändert ✔︎";
+  $("kontoMeldung").classList.toggle("ok", !error);
+  if (!error) { konto.name = name; $("wer").textContent = name; }
+};
+
+window.addEventListener("resize", setzeZoom);
+setzeZoom();
+</script>
+</body>
+</html>
